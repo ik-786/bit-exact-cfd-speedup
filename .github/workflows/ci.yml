@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy==2.1.3 pytest==8.3.4
+      - name: Shipped solver is the original
+        run: cmp environment/app/flow.py tests/reference_flow.py
+      - name: Reference results reproduce
+        run: python dev/make_cases.py --check
+      - name: Bit-exactness of every wrong solver on every hidden case
+        run: python scripts/run_local.py --matrix
+      - name: Oracle, original and every wrong solver through the verifier
+        run: python scripts/run_local.py --all
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t task-env environment
+      - name: Oracle must score 1
+        run: |
+          out=$(docker run --rm -v "$PWD/tests:/tests" -v "$PWD/solution:/solution" task-env \
+            bash -c "bash /solution/solve.sh && bash /tests/test.sh; cat /logs/verifier/reward.txt")
+          echo "$out" | tail -n 8
+          test "$(echo "$out" | tail -n 1)" = "1"
+      - name: The original solver must score 0 (too slow)
+        run: |
+          out=$(docker run --rm -v "$PWD/tests:/tests" task-env \
+            bash -c "bash /tests/test.sh; cat /logs/verifier/reward.txt")
+          echo "$out" | tail -n 8
+          test "$(echo "$out" | tail -n 1)" = "0"

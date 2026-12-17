@@ -1,0 +1,22 @@
+{
+ "tau": 0.5,
+ "eps": 0.001,
+ "omega": 1.7,
+ "gamma": 1.0,
+ "Re": 120.0,
+ "u_in": 1.0,
+ "itermax": 100,
+ "imax": 64,
+ "jmax": 32,
+ "xlength": 4.0,
+ "ylength": 2.0,
+ "t_end": 2.0,
+ "obstacles": [
+  [
+   52,
+   61,
+   12,
+   20
+  ]
+ ]
+}
